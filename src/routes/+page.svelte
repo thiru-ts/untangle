@@ -199,6 +199,7 @@
             messagesAt={currentThread.messagesAt}
             response={currentThread.response}
             responseAt={currentThread.responseAt}
+            validatorErrors={currentThread.validatorErrors}
           />
         {/if}
       </div>

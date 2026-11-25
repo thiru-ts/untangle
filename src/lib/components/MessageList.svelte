@@ -1,13 +1,15 @@
 <script lang="ts">
-  import type { ChatMessage } from "$lib/types";
+  import type { ChatMessage, ValidatorError } from "$lib/types";
   import MessageBubble from "./MessageBubble.svelte";
 
-  const { messages, messagesAt, response, responseAt}: {
+  const { messages, messagesAt, response, responseAt, validatorErrors = []}: {
     messages: ChatMessage[],
     messagesAt: Date,
     response: ChatMessage | undefined,
-    responseAt: Date | undefined
+    responseAt: Date | undefined,
+    validatorErrors?: ValidatorError[]
   } = $props();
+  const errorText = (e: unknown) => typeof e === "string" ? e : JSON.stringify(e, null, 2);
   const fmt = (d: Date) => new Date(d).toLocaleTimeString("en-IN", { timeZone: 'Asia/Kolkata' });
 
   let responseEl = $state<HTMLDivElement | null>(null);
@@ -30,6 +32,16 @@
   <div class="timestamp">{fmt(messagesAt)}</div>
   {#each messages as m, i (i)}
     <MessageBubble role={m.role} message={m.message} />
+  {/each}
+  {#each validatorErrors as ve, i (i)}
+    <div class="timestamp">{ve.createdAt ? fmt(ve.createdAt) : null} · attempt {i + 1} rejected</div>
+    <MessageBubble role={ve.response.role} message={ve.response.message} />
+    <div class="validation-error">
+      <div class="validation-title">Validation error · {ve.validator}</div>
+      {#each ve.errors ?? [] as err}
+        <pre>{errorText(err)}</pre>
+      {/each}
+    </div>
   {/each}
   {#if response}
     <div class="timestamp">{responseAt ? fmt(responseAt) : null}</div>
@@ -57,6 +69,29 @@
     display: flex;
     flex-direction: column;
     gap: 12px;
+  }
+
+  .validation-error {
+    align-self: center;
+    max-width: min(720px, 92%);
+    padding: 12px 14px;
+    border-radius: 14px;
+    border: 1px solid rgba(220, 70, 70, 0.6);
+    background: rgba(220, 70, 70, 0.12);
+  }
+
+  .validation-title {
+    font-size: 0.8rem;
+    font-weight: 700;
+    color: #ff7b7b;
+    margin-bottom: 6px;
+  }
+
+  .validation-error pre {
+    margin: 0;
+    white-space: pre-wrap;
+    word-break: break-word;
+    font-size: 0.8rem;
   }
 
   .view-response {
