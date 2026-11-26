@@ -10,9 +10,7 @@ type LoadResult =
 export const load: PageLoad = async ({ fetch, url }) => {
   const params = new URLSearchParams();
   const sessionID = url.searchParams.get("sessionID");
-  const tag = url.searchParams.get("tag");
   if (sessionID) params.set("sessionID", sessionID);
-  if (sessionID && tag) params.set("tag", tag);
 
   const query = params.toString();
   const res = await fetch(`/api/threads${query ? `?${query}` : ""}`);

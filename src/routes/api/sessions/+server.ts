@@ -1,20 +1,30 @@
 import { store } from "$lib/store";
 import { json } from "@sveltejs/kit";
+import { summarize } from "$lib/threads";
 
 /**
  * POST /api/sessions
  * body: { id, name?, description? }
- * Creates a session or updates its name/description.
+ * Creates a session or updates its name/description (omitted fields are kept).
  */
 export async function POST({ request }) {
-  const { id, name, description } = await request.json();
+  let body: any;
+  try {
+    body = await request.json();
+  } catch {
+    return json({ ok: false, error: "Body must be JSON" }, { status: 400 });
+  }
+  const { id, name, description } = body ?? {};
+  if (typeof id !== "string" || !id) {
+    return json({ ok: false, error: "id is required" }, { status: 400 });
+  }
 
   const session = store.find((s) => s.id === id);
   if (session) {
-    session.name = name;
-    session.description = description;
+    if (name != null) session.name = name;
+    if (description != null) session.description = description;
   } else {
-    store.push({ id, name, description, threads: {} });
+    store.push({ id, name: name ?? undefined, description: description ?? undefined, threads: {} });
   }
 
   return json(
@@ -25,19 +35,8 @@ export async function POST({ request }) {
 
 /**
  * GET /api/sessions
- * Returns every session with its tag names.
+ * Returns every session with its prompt ids and tag labels.
  */
 export async function GET() {
-  return json({
-    ok: true,
-    sessions: store.map((s) => ({
-      id: s.id,
-      name: s.name,
-      description: s.description,
-      promptIDs: Object.values(s.threads).map((t) => t.promptID),
-      tags: Object.fromEntries(
-        Object.values(s.threads).map((t) => [t.promptID, t.tag ?? t.promptID])
-      )
-    }))
-  });
+  return json({ ok: true, sessions: store.map(summarize) });
 }

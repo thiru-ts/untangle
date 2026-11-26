@@ -25,7 +25,11 @@
     current.sessionID ? sessions.find((s) => s.id === current.sessionID) : null
   );
 
-  let currentThread: Thread | null = $state(null);
+  let currentThread: Thread | null = $derived(
+    current.sessionID && current.promptID
+      ? (messageCache[current.sessionID]?.[current.promptID] ?? null)
+      : null
+  );
 
   let activePanel: "formatKeys" | "schema" | null = $state(null);
 
@@ -95,20 +99,13 @@
       goto(`/${search}`, { replaceState: true, noScroll: true });
     }
 
-    const cached = untrack(() => messageCache[sessionID]?.[promptID!]);
-    if (cached !== undefined) currentThread = cached;
-
-    loadMessages(sessionID, promptID!).then(() => {
-      if (current.sessionID === sessionID && current.promptID === promptID) {
-        currentThread = untrack(() => messageCache[sessionID]?.[promptID!]) ?? currentThread;
-      }
-    });
+    loadMessages(sessionID, promptID!);
   });
 
   async function getAllSessions() {
     const res = await fetch("/api/sessions");
-    const json: { ok: boolean; sessions: SessionSummary[] } = await res.json();
-    if (!json.ok) return;
+    const json: { ok: boolean; sessions: SessionSummary[] } | null = await res.json().catch(() => null);
+    if (!json?.ok) return;
 
     for (const session of json.sessions) {
       upsertSession(session);
@@ -123,9 +120,10 @@
     const res = await fetch(
       `/api/sessions/${encodeURIComponent(sessionID)}/threads?promptID=${encodeURIComponent(promptID)}`
     );
-    const json = await res.json();
-    if (!json.ok) {
-      loadError = json.error ?? "Error loading messages";
+    const json = await res.json().catch(() => null);
+    const stillCurrent = () => current.sessionID === sessionID && current.promptID === promptID;
+    if (!json?.ok) {
+      if (stillCurrent()) loadError = json?.error ?? "Error loading messages";
       return;
     }
 
@@ -134,7 +132,7 @@
 
     messageCache[json.id] ??= {};
     messageCache[json.id][promptID] = thread;
-    current.promptID ??= promptID;
+    if (stillCurrent()) loadError = null;
   }
 
   // Client-only polling so the UI updates when API is hit externally.
@@ -149,9 +147,6 @@
       const promptID = current.promptID;
       if (sessionID && promptID) {
         await loadMessages(sessionID, promptID);
-        if (current.sessionID === sessionID && current.promptID === promptID) {
-          currentThread = untrack(() => messageCache[sessionID]?.[promptID]) ?? currentThread;
-        }
       }
     }, POLL_MS);
     return () => clearInterval(timer);
@@ -172,7 +167,7 @@
     <nav>
       {#each sessions as s}
         <button class="session {current.sessionID === s.id ? "selected" : ""}" onclick={() => { current.sessionID = s.id }}>
-          <div>{s.name}</div>
+          <div>{s.name || s.id}</div>
         </button>
       {/each}
     </nav>
@@ -181,7 +176,7 @@
   <div class="app">
     <div class="topbar">
       {#if currentSession?.tags}
-        <TagStrip tags={currentSession.tags} selectedID={current.promptID} onSelect={(id) => { current!.promptID = id }} />
+        <TagStrip tags={currentSession.tags} order={currentSession.promptIDs} selectedID={current.promptID} onSelect={(id) => { current!.promptID = id }} />
       {/if}
     </div>
 

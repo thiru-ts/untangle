@@ -1,5 +1,6 @@
 import { store } from "$lib/store";
 import { json } from "@sveltejs/kit";
+import { labels } from "$lib/threads";
 
 export async function GET({ params }) {
   const sessionID = params.session_id;
@@ -13,6 +14,6 @@ export async function GET({ params }) {
     ok: true,
     id: session.id,
     name: session.name,
-    tags: Object.values(session.threads).map((t) => t.tag)
+    tags: Object.values(labels(session))
   });
 }

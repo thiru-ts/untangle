@@ -10,14 +10,13 @@ export async function GET({ url, params }) {
     return json({ ok: false, error: `Session with id ${sessionID} not found` }, { status: 404 });
   }
 
-  const thread = promptID
-    ? (session.threads[promptID] ?? Object.values(session.threads).find((t) => t.promptID === promptID))
-    : undefined;
+  if (promptID) {
+    const thread = session.threads[promptID];
+    if (!thread) {
+      return json({ ok: false, error: `Prompt ${promptID} not found in session ${sessionID}` }, { status: 404 });
+    }
+    return json({ ok: true, id: session.id, name: session.name, threads: { [promptID]: thread } });
+  }
 
-  return json({
-    ok: true,
-    id: session.id,
-    name: session.name,
-    threads: promptID ? { [promptID]: thread } : session.threads
-  });
+  return json({ ok: true, id: session.id, name: session.name, threads: session.threads });
 }

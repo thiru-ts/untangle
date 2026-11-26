@@ -1,7 +1,7 @@
 <script lang="ts">
-const { tags, selectedID, onSelect }: { tags: Record<string, string>, selectedID?: string, onSelect: (id: string) => void } = $props();
+const { tags, order, selectedID, onSelect }: { tags: Record<string, string>, order?: string[], selectedID?: string, onSelect: (id: string) => void } = $props();
 
-let ids = $derived(Object.keys(tags));
+let ids = $derived(order ?? Object.keys(tags));
 
 </script>
 

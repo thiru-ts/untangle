@@ -35,10 +35,10 @@
   {/each}
   {#each validatorErrors as ve, i (i)}
     <div class="timestamp">{ve.createdAt ? fmt(ve.createdAt) : null} · attempt {i + 1} rejected</div>
-    <MessageBubble role={ve.response.role} message={ve.response.message} />
+    <MessageBubble role={ve.response?.role ?? "assistant"} message={ve.response?.message ?? []} />
     <div class="validation-error">
       <div class="validation-title">Validation error · {ve.validator}</div>
-      {#each ve.errors ?? [] as err}
+      {#each Array.isArray(ve.errors) ? ve.errors : [ve.errors] as err}
         <pre>{errorText(err)}</pre>
       {/each}
     </div>

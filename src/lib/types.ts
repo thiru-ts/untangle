@@ -15,6 +15,8 @@ export type ValidatorError = {
 
 export type ChatThread = {
   promptID: string;
+  baseID?: string;
+  run?: number;
   tag?: string;
   messages: ChatMessage[];
   messagesAt: Date;
